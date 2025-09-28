@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClothCraft - Professional Billing System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            scroll-behavior: smooth;
+        }
+        
+        /* Enhanced Card Styles */
+        .card { 
+            @apply bg-white rounded-lg shadow-sm border border-gray-200;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .card-hover { 
+            @apply hover:shadow-xl;
+            transform: translateY(0);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        /* Product Card Specific Styles */
+        .product-card {
+            @apply card card-hover p-4 cursor-pointer relative overflow-hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .product-card:hover {
+            transform: translateY(-6px) scale(1.02);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        
+        .product-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s;
+        }
+        
+        .product-card:hover::before {
+            left: 100%;
+        }
+        
+        /* Enhanced Button Styles */
+        .btn-primary { 
+            @apply bg-blue-600 text-white px-4 py-2 rounded-lg relative overflow-hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(0);
+        }
+        
+        .btn-primary:hover {
+            @apply bg-blue-700;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(59, 130, 246, 0.4);
+        }
+        
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+        
+        .btn-soft { 
+            @apply bg-gray-100 text-gray-700 px-4 py-2 rounded-lg relative overflow-hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .btn-soft:hover {
+            @apply bg-gray-200;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .btn-danger { 
+            @apply bg-red-600 text-white px-4 py-2 rounded-lg relative overflow-hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .btn-danger:hover {
+            @apply bg-red-700;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(239, 68, 68, 0.4);
+        }
+        
+        /* Glowing Button Effect */
+        .btn-glow {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-glow::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: inherit;
+            padding: 2px;
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6, #06b6d4);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask-composite: exclude;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .btn-glow:hover::after {
+            opacity: 1;
+            animation: glow 2s infinite;
+        }
+        
+        @keyframes glow {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+        
+        /* Enhanced Input Styles */
+        .input { 
+            @apply w-full px-3 py-2 border border-gray-300 rounded-lg;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .input:focus {
+            @apply ring-2 ring-blue-500 border-transparent;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+        }
+        
+        /* Badge Animations */
+        .badge-success { 
+            @apply inline-flex px-2 py-1 text-xs font-semibold rounded-full text-emerald-600 bg-emerald-100;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .badge-success:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+        
+        .badge-warning { 
+            @apply inline-flex px-2 py-1 text-xs font-semibold rounded-full text-yellow-600 bg-yellow-100;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .badge-warning:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+        }
+        
+        .badge-danger { 
+            @apply inline-flex px-2 py-1 text-xs font-semibold rounded-full text-red-600 bg-red-100;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .badge-danger:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+        
+        /* Enhanced Navigation */
+        .nav-tab { 
+            @apply flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm relative;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-color: transparent;
+            color: #6b7280;
+        }
+        
+        .nav-tab::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .nav-tab:hover {
+            color: #374151;
+            transform: translateY(-1px);
+        }
+        
+        .nav-tab:hover::after {
+            width: 100%;
+        }
+        
+        .nav-tab.active { 
+            border-color: #3b82f6;
+            color: #3b82f6;
+        }
+        
+        .nav-tab.active::after {
+            width: 100%;
+        }
+        
+        /* Sticky Navigation with Shadow */
+        .sticky-nav {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .sticky-nav.scrolled {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+        }
+        
+        /* Icon Animations */
+        .icon-bounce:hover {
+            animation: bounce 0.6s ease-in-out;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+        
+        .icon-rotate:hover {
+            animation: rotate 0.6s ease-in-out;
+        }
+        
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .icon-scale:hover {
+            transform: scale(1.2);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        /* Heart Icon Animation */
+        .heart-icon {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .heart-icon:hover {
+            color: #ef4444;
+            transform: scale(1.3);
+            animation: heartbeat 0.6s ease-in-out;
+        }
+        
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        /* Cart Icon Animation */
+        .cart-icon {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .cart-icon:hover {
+            transform: scale(1.1);
+            animation: cartBounce 0.6s ease-in-out;
+        }
+        
+        @keyframes cartBounce {
+            0%, 100% { transform: scale(1.1) translateY(0); }
+            50% { transform: scale(1.1) translateY(-3px); }
+        }
+        
+        /* Modal Animations */
+        .modal-enter {
+            animation: modalFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        
+        /* Toast Animations */
+        .toast-enter {
+            animation: toastSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        @keyframes toastSlideIn {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        /* Loading Animation */
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Gradient Text */
+        .gradient-text {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* Hover Effects for Tables */
+        .table-row {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .table-row:hover {
+            background-color: #f8fafc;
+            transform: translateX(4px);
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+        }
+        
+        /* Focus States */
+        .focus-ring:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        /* Tab Content Animation */
+        .tab-content { 
+            @apply space-y-6;
+            animation: fadeInUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Enhanced Product Grid */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        /* Smooth Transitions for All Interactive Elements */
+        * {
+            transition: color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                       background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                       border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                       box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+  </head>
+<body class="min-h-screen bg-gray-50">
+    <!-- Login Screen -->
+    <div id="loginScreen" class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
+        <div class="bg-white rounded-xl shadow-xl p-8 w-full max-w-md">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="shopping-bag" class="w-8 h-8 text-white"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-900">ClothCraft</h1>
+                <p class="text-gray-600">Professional Billing System</p>
+            </div>
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Username</label>
+                    <input type="text" id="username" class="input" placeholder="Enter username" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                    <input type="password" id="password" class="input" placeholder="Enter password" required>
+                </div>
+                <button type="submit" class="w-full btn-primary">Login</button>
+                <div class="text-center text-sm text-gray-500">
+                    <p>Default credentials:</p>
+                    <p>Username: admin</p>
+                    <p>Password: clothcraft123</p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="mainApp" class="hidden">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b border-gray-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center py-4">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                            <i data-lucide="shopping-bag" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-900">ClothCraft</h1>
+                            <p class="text-sm text-gray-500">Professional Billing System</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="hidden md:flex items-center space-x-6">
+                            <div class="text-center">
+                                <div id="productCount" class="text-lg font-bold text-gray-900">0</div>
+                                <div class="text-xs text-gray-500">Products</div>
+                            </div>
+                            <div class="text-center">
+                                <div id="inventoryValue" class="text-lg font-bold text-emerald-600">₹0</div>
+                                <div class="text-xs text-gray-500">Inventory Value</div>
+                            </div>
+                        </div>
+                        <button id="logoutBtn" class="flex items-center space-x-1 text-sm text-red-600 hover:text-red-800">
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                            <span>Logout</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav id="mainNav" class="bg-white border-b border-gray-200 sticky top-0 z-40 sticky-nav">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex space-x-8">
+                    <button class="nav-tab active" data-tab="billing">
+                        <i data-lucide="credit-card" class="w-4 h-4 icon-scale"></i>
+                        <span>POS Billing</span>
+                    </button>
+                    <button class="nav-tab" data-tab="products">
+                        <i data-lucide="package" class="w-4 h-4 icon-scale"></i>
+                        <span>Products</span>
+                    </button>
+                    <button class="nav-tab" data-tab="orders">
+                        <i data-lucide="shopping-bag" class="w-4 h-4 icon-scale"></i>
+                        <span>Orders</span>
+                    </button>
+                    <button class="nav-tab" data-tab="data">
+                        <i data-lucide="download" class="w-4 h-4 icon-scale"></i>
+                        <span>Data Download</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+        <!-- Main Content -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <!-- Billing System -->
+            <div id="billingTab" class="tab-content">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Product Selection -->
+                    <div class="lg:col-span-2">
+                        <div class="card p-6">
+                            <h2 class="text-xl font-bold text-gray-900 mb-4">Select Products</h2>
+                            <div class="mb-4">
+                                <input type="text" id="productSearch" placeholder="Search products..." class="input">
+                            </div>
+                            <div id="productGrid" class="product-grid">
+                                <!-- Products will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cart & Checkout -->
+                    <div>
+                        <div class="card p-6">
+                            <h2 class="text-xl font-bold text-gray-900 mb-4">Cart</h2>
+                            <div id="cartItems" class="space-y-3 mb-4">
+                                <!-- Cart items will be loaded here -->
+                            </div>
+                            <div class="border-t pt-4">
+                                <div class="flex justify-between text-lg font-bold">
+                                    <span>Total:</span>
+                                    <span id="cartTotal">₹0</span>
+                                </div>
+                                <button id="checkoutBtn" class="w-full btn-primary mt-4">Proceed to Checkout</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product Management -->
+            <div id="productsTab" class="tab-content hidden">
+                <div class="space-y-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900">Product Management</h2>
+                            <p class="text-gray-600">Manage your inventory and product catalog</p>
+                        </div>
+                        <button id="addProductBtn" class="btn-primary flex items-center space-x-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Add Product</span>
+                        </button>
+                    </div>
+                    
+                    <div class="card p-6">
+                        <div class="flex flex-col sm:flex-row gap-4">
+                            <div class="flex-1">
+                                <input type="text" id="productSearchManage" placeholder="Search products..." class="input">
+                            </div>
+                            <div class="sm:w-48">
+                                <select id="categoryFilter" class="input">
+                                    <option value="">All Categories</option>
+                                </select>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <label class="cursor-pointer text-sm text-blue-600 hover:underline">
+                                    <input type="file" id="csvImport" accept=".csv" class="hidden">
+                                    Import CSV
+                                </label>
+                                <button id="exportCsvBtn" class="text-sm text-blue-600 hover:underline">Export CSV</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="productsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        <!-- Products will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order History -->
+            <div id="ordersTab" class="tab-content hidden">
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900">Order History</h2>
+                            <p class="text-gray-600">View all customer orders and transactions</p>
+                        </div>
+                        <div class="flex items-center space-x-4 text-sm">
+                            <div class="flex items-center space-x-2">
+                                <i data-lucide="calendar" class="w-4 h-4 text-gray-400"></i>
+                                <span class="text-gray-600">Total Orders: <span id="totalOrders">0</span></span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <i data-lucide="credit-card" class="w-4 h-4 text-gray-400"></i>
+                                <span class="text-gray-600">Total Revenue: <span id="totalRevenue">₹0</span></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Items</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ordersTableBody" class="bg-white divide-y divide-gray-200">
+                                    <!-- Orders will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Download -->
+            <div id="dataTab" class="tab-content hidden">
+                <div class="space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-900">Data Download</h2>
+                        <p class="text-gray-600">Download your business data in CSV format</p>
+                    </div>
+                    
+                    <!-- Download All Button -->
+                    <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200 p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900 mb-2">Complete Business Data</h3>
+                                <p class="text-gray-600">Download both products and orders data in one click</p>
+                            </div>
+                            <button id="downloadAllBtn" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-6 py-3 rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 flex items-center space-x-2">
+                                <i data-lucide="download" class="w-5 h-5"></i>
+                                <span>Download All Data</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="card p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Products Data</h3>
+                            <p class="text-gray-600 mb-4">Download all product information including inventory levels</p>
+                            <button id="downloadProductsBtn" class="w-full btn-primary">Download Products CSV</button>
+                        </div>
+                        
+                        <div class="card p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Customer Orders</h3>
+                            <p class="text-gray-600 mb-4">Download all customer orders and transaction history</p>
+                            <button id="downloadOrdersBtn" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition-colors">Download Orders CSV</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Toast Notifications -->
+        <div id="toastContainer" class="fixed bottom-4 right-4 space-y-2 z-50">
+            <!-- Toasts will be added here -->
+        </div>
+    </div>
+
+    <!-- Product Modal -->
+    <div id="productModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg p-6 w-full max-w-md">
+                <h3 class="text-lg font-bold mb-4">Add/Edit Product</h3>
+                <form id="productForm" class="space-y-4">
+                    <input type="hidden" id="productId">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                        <input type="text" id="productName" class="input" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                        <input type="text" id="productDescription" class="input">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Price</label>
+                            <input type="number" id="productPrice" class="input" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Discount (%)</label>
+                            <input type="number" id="productDiscount" class="input" value="0">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                            <input type="text" id="productCategory" class="input" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Size</label>
+                            <input type="text" id="productSize" class="input" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Color</label>
+                            <input type="text" id="productColor" class="input" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Stock</label>
+                        <input type="number" id="productStock" class="input" required>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button type="submit" class="flex-1 btn-primary">Save</button>
+                        <button type="button" id="closeProductModal" class="flex-1 btn-soft">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="paymentModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg p-6 w-full max-w-md">
+                <h3 class="text-lg font-bold mb-4">Customer Details & Payment</h3>
+                <form id="paymentForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Customer Name</label>
+                        <input type="text" id="customerName" class="input" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                        <input type="tel" id="customerPhone" class="input" required>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-gray-900 mb-4">Total: <span id="paymentTotal">₹0</span></div>
+                        <div id="qrCode" class="mb-4">
+                            <!-- QR Code will be generated here -->
+                        </div>
+                        <button type="button" id="showCustomQR" class="btn-soft mb-4">Show Custom QR</button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="markPaidBtn" class="btn-primary">Mark as Paid</button>
+                            <button type="button" id="cancelPayment" class="btn-soft">Cancel</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Details Modal -->
+    <div id="orderModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg p-6 w-full max-w-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold">Order Details</h3>
+                    <button id="closeOrderModal" class="text-gray-400 hover:text-gray-600">
+                        <i data-lucide="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+                <div id="orderDetails">
+                    <!-- Order details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
